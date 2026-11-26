@@ -70,7 +70,7 @@ input { min-width: 0; border: 1px solid var(--line); background: #121922; color:
 .member-tap:active { transform: scale(.97); background: #2b3a49; }
 .member-tap.tap-feedback { animation: tap-feedback 220ms ease-out; }
 @keyframes tap-feedback { 45% { border-color: #68e7b8; box-shadow: 0 0 0 4px #38d39f55, 0 0 24px #38d39f66; } }
-.member-tap.is-next-month-paid { border-color: #ff9f43; box-shadow: 0 0 0 1px #ff9f4355, 0 0 16px #ff9f4326; }
+.member-tap.is-highlight-paid { border-color: #ff9f43; box-shadow: 0 0 0 1px #ff9f4355, 0 0 16px #ff9f4326; }
 .member-tap::before { content: ""; position: absolute; z-index: 0; inset: 0; transform: scaleY(0); transform-origin: bottom; background: #b17a16; pointer-events: none; }
 .member-tap.is-holding { border-color: #ffd36b; }
 .member-tap.is-holding::before { animation: hold-fill 1.1s linear forwards; }

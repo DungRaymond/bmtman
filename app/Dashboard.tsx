@@ -35,7 +35,7 @@ export function Dashboard({
   members,
   losses,
   pigTotals: initialPigTotals,
-  nextMonthPaid,
+  highlightPaid,
   chart,
   authorized,
 }: {
@@ -45,7 +45,7 @@ export function Dashboard({
   members: Member[];
   losses: Loss[];
   pigTotals: Record<number, number>;
-  nextMonthPaid: number[];
+  highlightPaid: number[];
   chart: ChartTotals;
   authorized: boolean;
 }) {
@@ -112,7 +112,7 @@ export function Dashboard({
   const unpaidLossesCacheKey = "dashboard-unpaid-losses";
   const pigTotalsCacheKey = "dashboard-pig-totals";
   const [pigTotals, setPigTotals] = useState<Record<number, number>>(initialPigTotals);
-  const nextMonthPaidSet = new Set(nextMonthPaid);
+  const highlightPaidSet = new Set(highlightPaid);
   const [selectedMonth, setSelectedMonth] = useState(month);
   const [selectedView, setSelectedView] = useState(view);
   const [totals, setTotals] = useState<ChartTotals>(chart);
@@ -536,7 +536,7 @@ export function Dashboard({
             return <div className={`member-tile${editing ? " is-editing" : ""}`} key={member.member_id}>
               <form id={formId} onSubmit={handleLossChange}>
                 <input type="hidden" name="date" value={date} /><input type="hidden" name="member_id" value={member.member_id} /><input type="hidden" name="delta" value={editing ? -1 : 1} />
-                <button className={`member-tap${nextMonthPaidSet.has(member.member_id) ? " is-next-month-paid" : ""}${holdProgressMemberId === member.member_id ? " is-holding" : ""}${tapFeedbackMemberId === member.member_id ? " tap-feedback" : ""}`} type="submit" disabled={syncingLosses || (editing && !canRemove && !canReset)}
+                <button className={`member-tap${highlightPaidSet.has(member.member_id) ? " is-highlight-paid" : ""}${holdProgressMemberId === member.member_id ? " is-holding" : ""}${tapFeedbackMemberId === member.member_id ? " tap-feedback" : ""}`} type="submit" disabled={syncingLosses || (editing && !canRemove && !canReset)}
                   onPointerDown={(event) => {
                     if (!editing && count > 0) holdStart(member.member_id, count, "pig");
                     else if (editing && canReset) holdStart(member.member_id, locked, "reset");

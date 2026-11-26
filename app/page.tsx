@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 type Props = { searchParams?: Promise<{ month?: string; view?: string }> };
 type LossRow = { member_id: number; loss_count: number; locked_count: number; paid_count: number };
 type MonthlyTotalRow = { month: string; member_fund: number; pig: number; expense: number };
+type FundRow = { member_id: number; amount: number; description: string | null; period_month: string | null; paid_date: string | null };
 
 function today() {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -38,13 +39,13 @@ export default async function Home({ searchParams }: Props) {
     return <main><div className="config-warning">Thiếu cấu hình SUPABASE_URL hoặc SUPABASE_SERVICE_ROLE_KEY.</div></main>;
   }
   const supabase = getSupabaseAdmin();
-  const [lossResult, totalsResult, pigResult, nextMonthFundResult] = await Promise.all([
+  const [lossResult, totalsResult, pigResult, fundResult] = await Promise.all([
     supabase.from("daily_member_losses").select("member_id,loss_count,locked_count,paid_count").eq("loss_date", date),
     supabase.from("dashboard_monthly_totals").select("month,member_fund,pig,expense").lte("month", `${month}-01`).order("month", { ascending: true }),
     supabase.from("pig_ledger").select("member_id,amount"),
-    supabase.from("fund_contributions").select("member_id").eq("contribution_type", "member_fund").eq("period_month", HIGHLIGHT_FUND_PERIOD),
+    supabase.from("fund_contributions").select("member_id,amount,description,period_month,paid_date").eq("contribution_type", "member_fund"),
   ]);
-  for (const result of [lossResult, totalsResult, pigResult, nextMonthFundResult]) if (result.error) {
+  for (const result of [lossResult, totalsResult, pigResult, fundResult]) if (result.error) {
     throw new Error(`Dashboard schema missing or query failed: ${result.error.message}`);
   }
 
@@ -59,20 +60,51 @@ export default async function Home({ searchParams }: Props) {
   for (const row of pigResult.data || []) {
     pigTotals[row.member_id] = (pigTotals[row.member_id] || 0) + Number(row.amount);
   }
-  const nextMonthPaid = [...new Set(
-    (nextMonthFundResult.data || [])
-      .map((row) => Number(row.member_id))
-      .filter((memberId) => Number.isFinite(memberId) && memberId > 0)
-  )];
+  const FIXED_FUND_AMOUNT = 500_000;
+  const highlightPaid = new Set<number>();
+  const fixedFundByMonth = new Map<number, Map<string, number>>();
+  const giaoLuuTotals = new Map<number, number>();
+  for (const row of (fundResult.data || []) as FundRow[]) {
+    const memberId = Number(row.member_id);
+    if (!Number.isFinite(memberId) || memberId <= 0) continue;
+    const paidMonth = row.period_month || (row.paid_date ? row.paid_date.slice(0, 7) : null);
+    if (!paidMonth) continue;
+    const amount = Number(row.amount) || 0;
+    if ((row.description || "").toLocaleLowerCase("vi").includes("giao lưu")) {
+      giaoLuuTotals.set(memberId, (giaoLuuTotals.get(memberId) ?? 0) + amount);
+      continue;
+    }
+    const months = fixedFundByMonth.get(memberId) ?? new Map<string, number>();
+    months.set(paidMonth, (months.get(paidMonth) ?? 0) + amount);
+    fixedFundByMonth.set(memberId, months);
+  }
+  const paidFixedMonths = (memberId: number) =>
+    [...(fixedFundByMonth.get(memberId)?.values() ?? [])].filter((amount) => amount >= FIXED_FUND_AMOUNT).length;
+  for (const [memberId, months] of fixedFundByMonth) {
+    if ((months.get(HIGHLIGHT_FUND_PERIOD) ?? 0) >= FIXED_FUND_AMOUNT) highlightPaid.add(memberId);
+  }
+  // Thành viên cố định xếp trước (nhiều tháng quỹ hơn đứng trước),
+  // sau đó tới thành viên giao lưu (tổng giao lưu nhiều hơn đứng trước); cùng nhóm thì theo alphabet.
+  const sortedMembers = members
+    .map(({ member_id, name }) => ({ member_id, name }))
+    .sort((a, b) => {
+      const fixedA = paidFixedMonths(a.member_id);
+      const fixedB = paidFixedMonths(b.member_id);
+      if ((fixedA > 0) !== (fixedB > 0)) return fixedB > 0 ? 1 : -1;
+      const byGroup = fixedA > 0
+        ? fixedB - fixedA
+        : (giaoLuuTotals.get(b.member_id) ?? 0) - (giaoLuuTotals.get(a.member_id) ?? 0);
+      return byGroup || a.name.localeCompare(b.name, "vi");
+    });
 
   return <Dashboard
     date={date}
     month={month}
     view={view}
-    members={members.map(({ member_id, name }) => ({ member_id, name }))}
+    members={sortedMembers}
     losses={(lossResult.data || []) as LossRow[]}
     pigTotals={pigTotals}
-    nextMonthPaid={nextMonthPaid}
+    highlightPaid={[...highlightPaid]}
     chart={{ total, monthly }}
     authorized={false}
   />;
