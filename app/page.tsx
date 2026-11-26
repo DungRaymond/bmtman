@@ -24,10 +24,8 @@ function validMonth(raw?: string) {
   return today().slice(0, 7);
 }
 
-function nextMonthOf(month: string) {
-  const [year, monthNumber] = month.split("-").map(Number);
-  return monthNumber === 12 ? `${year + 1}-01` : `${year}-${String(monthNumber + 1).padStart(2, "0")}`;
-}
+// Ô thành viên có viền cam khi đã đóng quỹ của kỳ này. Giữ nguyên cho tới khi đổi.
+const HIGHLIGHT_FUND_PERIOD = "2026-12";
 
 
 export default async function Home({ searchParams }: Props) {
@@ -44,7 +42,7 @@ export default async function Home({ searchParams }: Props) {
     supabase.from("daily_member_losses").select("member_id,loss_count,locked_count,paid_count").eq("loss_date", date),
     supabase.from("dashboard_monthly_totals").select("month,member_fund,pig,expense").lte("month", `${month}-01`).order("month", { ascending: true }),
     supabase.from("pig_ledger").select("member_id,amount"),
-    supabase.from("fund_contributions").select("member_id").eq("contribution_type", "member_fund").eq("period_month", nextMonthOf(date.slice(0, 7))),
+    supabase.from("fund_contributions").select("member_id").eq("contribution_type", "member_fund").eq("period_month", HIGHLIGHT_FUND_PERIOD),
   ]);
   for (const result of [lossResult, totalsResult, pigResult, nextMonthFundResult]) if (result.error) {
     throw new Error(`Dashboard schema missing or query failed: ${result.error.message}`);
