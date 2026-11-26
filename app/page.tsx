@@ -24,6 +24,11 @@ function validMonth(raw?: string) {
   return today().slice(0, 7);
 }
 
+function nextMonthOf(month: string) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  return monthNumber === 12 ? `${year + 1}-01` : `${year}-${String(monthNumber + 1).padStart(2, "0")}`;
+}
+
 
 export default async function Home({ searchParams }: Props) {
   const params = (await searchParams) || {};
@@ -35,12 +40,13 @@ export default async function Home({ searchParams }: Props) {
     return <main><div className="config-warning">Thiếu cấu hình SUPABASE_URL hoặc SUPABASE_SERVICE_ROLE_KEY.</div></main>;
   }
   const supabase = getSupabaseAdmin();
-  const [lossResult, totalsResult, pigResult] = await Promise.all([
+  const [lossResult, totalsResult, pigResult, nextMonthFundResult] = await Promise.all([
     supabase.from("daily_member_losses").select("member_id,loss_count,locked_count,paid_count").eq("loss_date", date),
     supabase.from("dashboard_monthly_totals").select("month,member_fund,pig,expense").lte("month", `${month}-01`).order("month", { ascending: true }),
     supabase.from("pig_ledger").select("member_id,amount"),
+    supabase.from("fund_contributions").select("member_id").eq("contribution_type", "member_fund").eq("period_month", nextMonthOf(date.slice(0, 7))),
   ]);
-  for (const result of [lossResult, totalsResult, pigResult]) if (result.error) {
+  for (const result of [lossResult, totalsResult, pigResult, nextMonthFundResult]) if (result.error) {
     throw new Error(`Dashboard schema missing or query failed: ${result.error.message}`);
   }
 
@@ -55,6 +61,11 @@ export default async function Home({ searchParams }: Props) {
   for (const row of pigResult.data || []) {
     pigTotals[row.member_id] = (pigTotals[row.member_id] || 0) + Number(row.amount);
   }
+  const nextMonthPaid = [...new Set(
+    (nextMonthFundResult.data || [])
+      .map((row) => Number(row.member_id))
+      .filter((memberId) => Number.isFinite(memberId) && memberId > 0)
+  )];
 
   return <Dashboard
     date={date}
@@ -63,6 +74,7 @@ export default async function Home({ searchParams }: Props) {
     members={members.map(({ member_id, name }) => ({ member_id, name }))}
     losses={(lossResult.data || []) as LossRow[]}
     pigTotals={pigTotals}
+    nextMonthPaid={nextMonthPaid}
     chart={{ total, monthly }}
     authorized={false}
   />;
