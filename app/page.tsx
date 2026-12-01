@@ -8,6 +8,7 @@ type Props = { searchParams?: Promise<{ month?: string; view?: string }> };
 type LossRow = { member_id: number; loss_count: number; locked_count: number; paid_count: number };
 type MonthlyTotalRow = { month: string; member_fund: number; pig: number; expense: number };
 type FundRow = { member_id: number; amount: number; description: string | null; period_month: string | null; paid_date: string | null };
+type StatusRow = { member_id: number; status: string; start_date: string; end_date: string | null };
 
 function today() {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -39,13 +40,14 @@ export default async function Home({ searchParams }: Props) {
     return <main><div className="config-warning">Thiếu cấu hình SUPABASE_URL hoặc SUPABASE_SERVICE_ROLE_KEY.</div></main>;
   }
   const supabase = getSupabaseAdmin();
-  const [lossResult, totalsResult, pigResult, fundResult] = await Promise.all([
+  const [lossResult, totalsResult, pigResult, fundResult, statusResult] = await Promise.all([
     supabase.from("daily_member_losses").select("member_id,loss_count,locked_count,paid_count").eq("loss_date", date),
     supabase.from("dashboard_monthly_totals").select("month,member_fund,pig,expense").lte("month", `${month}-01`).order("month", { ascending: true }),
     supabase.from("pig_ledger").select("member_id,amount"),
     supabase.from("fund_contributions").select("member_id,amount,description,period_month,paid_date").eq("contribution_type", "member_fund"),
+    supabase.from("member_status_periods").select("member_id,status,start_date,end_date"),
   ]);
-  for (const result of [lossResult, totalsResult, pigResult, fundResult]) if (result.error) {
+  for (const result of [lossResult, totalsResult, pigResult, fundResult, statusResult]) if (result.error) {
     throw new Error(`Dashboard schema missing or query failed: ${result.error.message}`);
   }
 
@@ -83,13 +85,20 @@ export default async function Home({ searchParams }: Props) {
   for (const [memberId, months] of fixedFundByMonth) {
     if ((months.get(HIGHLIGHT_FUND_PERIOD) ?? 0) >= FIXED_FUND_AMOUNT) highlightPaid.add(memberId);
   }
+  // Ai đã chuyển sang giao lưu (status hiện tại = former_fixed) thì không tính là cố định nữa.
+  const giaoLuuNow = new Set<number>();
+  for (const row of (statusResult.data || []) as StatusRow[]) {
+    if (row.status !== "former_fixed") continue;
+    if (row.start_date <= date && (!row.end_date || row.end_date >= date)) giaoLuuNow.add(Number(row.member_id));
+  }
+  const fixedMonths = (memberId: number) => giaoLuuNow.has(memberId) ? 0 : paidFixedMonths(memberId);
   // Thành viên cố định xếp trước (nhiều tháng quỹ hơn đứng trước),
   // sau đó tới thành viên giao lưu (tổng giao lưu nhiều hơn đứng trước); cùng nhóm thì theo alphabet.
   const sortedMembers = members
     .map(({ member_id, name }) => ({ member_id, name }))
     .sort((a, b) => {
-      const fixedA = paidFixedMonths(a.member_id);
-      const fixedB = paidFixedMonths(b.member_id);
+      const fixedA = fixedMonths(a.member_id);
+      const fixedB = fixedMonths(b.member_id);
       if ((fixedA > 0) !== (fixedB > 0)) return fixedB > 0 ? 1 : -1;
       const byGroup = fixedA > 0
         ? fixedB - fixedA
