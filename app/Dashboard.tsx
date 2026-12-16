@@ -414,7 +414,13 @@ export function Dashboard({
   const memberFundWidth = visibleMemberFund / maxBar * 100;
   const pigWidth = visiblePig / maxBar * 100;
   const expenseWidth = shown.expense / maxBar * 100;
-  const chartAriaLabel = `${selectedView === "total" ? "Tổng đến hết" : "Tháng"} ${selectedMonth}: ${hiddenFunds.memberFund ? "quỹ thành viên đã ẩn" : `quỹ thành viên ${money(shown.memberFund)}`}, ${hiddenFunds.pig ? "quỹ nuôi lợn đã ẩn" : `quỹ nuôi lợn ${money(shown.pig)}`}, chi ${money(shown.expense)}`;
+  const netDifference = shown.memberFund + shown.pig - shown.expense;
+  const netDifferenceVisible = !hiddenFunds.memberFund && !hiddenFunds.pig;
+  const netDifferenceWidth = netDifferenceVisible ? Math.min(Math.abs(netDifference) / maxBar * 100, 100) : 0;
+  const netDifferenceLabel = netDifferenceVisible
+    ? `${netDifference >= 0 ? "Thừa" : "Thiếu"} ${money(Math.abs(netDifference))}`
+    : "Đã ẩn";
+  const chartAriaLabel = `${selectedView === "total" ? "Tổng đến hết" : "Tháng"} ${selectedMonth}: ${hiddenFunds.memberFund ? "quỹ thành viên đã ẩn" : `quỹ thành viên ${money(shown.memberFund)}`}, ${hiddenFunds.pig ? "quỹ nuôi lợn đã ẩn" : `quỹ nuôi lợn ${money(shown.pig)}`}, chi ${money(shown.expense)}, chênh lệch thu chi ${netDifferenceVisible ? netDifferenceLabel : "đã ẩn"}`;
 
   function holdStart(memberId: number, count: number, mode: "pig" | "reset") {
     held.current.delete(memberId);
@@ -619,6 +625,20 @@ export function Dashboard({
           <div className="fund-chart-row">
             <div className="fund-chart-label"><span>Chi</span><strong>{money(shown.expense)}</strong></div>
             <div className="horizontal-bar"><i className="bar-expense" style={{ width: `${expenseWidth}%` }} /></div>
+          </div>
+          <div className="fund-chart-row net-chart-row">
+            <div className="fund-chart-label">
+              <span>Chênh lệch thu − chi</span>
+              <strong className={netDifference >= 0 ? "net-positive" : "net-negative"}>
+                {netDifferenceVisible ? `${netDifference >= 0 ? "+" : "−"}${money(Math.abs(netDifference))}` : "•••••"}
+              </strong>
+            </div>
+            <div className="horizontal-bar">
+              <i
+                className={netDifference >= 0 ? "bar-surplus" : "bar-deficit"}
+                style={{ width: `${netDifferenceWidth}%` }}
+              />
+            </div>
           </div>
         </div>
         <form className="expense-form" onSubmit={async (event) => {

@@ -179,22 +179,114 @@ Thêm: Bón lợn từ lợn nhựa 850.000đ (không gắn thành viên, kỳ 1
 
 ---
 
-## 3. BÁO CÁO THU–CHI THÁNG 12/2026 (hiện tại)
+### 2.11. Ghi thêm đút lợn ngày 10/12 (ngày nhập 13/12)
+
+Đã ghi trực tiếp vào `pig_ledger` trên Supabase:
+
+| Ngày | Người | Số lượt | Số tiền |
+|---|---|---:|---:|
+| 10/12 | Duy Tăng | 2 | 20.000 |
+| 10/12 | Minh Hoàng | 2 | 20.000 |
+| 10/12 | Quang Linh | 2 | 20.000 |
+| 10/12 | Văn Đoàn | 1 | 10.000 |
+| 10/12 | Anh Kim | 2 | 20.000 |
+
+**Tổng ghi thêm: 9 lượt = 90.000đ.**
+
+---
+
+### 2.12. Đồng bộ các khoản thu ngày 07/12 (nhập ngày 13/12)
+
+Các dòng dưới đây đã có trên Supabase; ngày ghi sổ là 07/12, nhập vào hệ thống ngày 13/12.
+
+**Giao lưu:**
+
+| Người | Khoản | Số tiền |
+|---|---|---:|
+| Thắng | Giao lưu tháng 12 | 90.000 |
+| Duy Quân | Giao lưu tháng 12 | 90.000 |
+| Việt Dũng | Giao lưu tháng 12 | 90.000 |
+
+**Đút lợn:**
+
+| Người | Số lượt | Số tiền |
+|---|---:|---:|
+| Thắng | 1 | 10.000 |
+| Duy Tăng | 2 | 20.000 |
+| Việt Dũng | 1 | 10.000 |
+| Văn Đoàn | 2 | 20.000 |
+| Phạm Long | 1 | 10.000 |
+| Anh Kim | 2 | 20.000 |
+| Quang Linh | 3 | 30.000 |
+| Minh Hoàng | 2 | 20.000 |
+
+**Tổng ngày 07/12: 410.000đ.** Cộng với 90.000đ đút lợn ngày 10/12, các khoản nhập bổ sung cho ngày 07–10/12 là **500.000đ**.
+
+### 2.13. Audit các khoản giao lưu
+
+- Đã rà soát 16 dòng giao lưu trong `fund_contributions`; không có bản ghi trùng hoàn toàn theo ngày, người, số tiền và mô tả.
+- Việt Dũng có hai khoản giao lưu tháng 12, mỗi khoản 90.000đ: ngày 03/12 (id=33) và 07/12 (id=39). Người dùng xác nhận đây là **hai khoản riêng, không trùng**.
+- Các dòng giao lưu ngày 07/12 được tạo ngày 13/12 do nhập bù; ngày tạo muộn không phải dấu hiệu khoản thu bị ghi trùng.
+
+### 2.14. Ghi đút lợn ngày 13/12
+
+Đã kiểm tra ngày 13/12 chưa có dòng đút lợn, sau đó ghi vào `pig_ledger`:
+
+| Người | Số lượt | Số tiền |
+|---|---:|---:|
+| Duy Tăng | 4 | 40.000 |
+| Phạm Long | 1 | 10.000 |
+| Quang Linh | 2 | 20.000 |
+| Anh Kim | 1 | 10.000 |
+
+**Tổng ngày 13/12: 8 lượt = 80.000đ.**
+
+### 2.15. Ghi quỹ tháng 12 và tài trợ ngày 16/12
+
+Đã kiểm tra chưa có khoản nào trong ngày, sau đó ghi vào `fund_contributions`:
+
+| Người | Khoản | Số tiền |
+|---|---|---:|
+| Thắng | Quỹ cố định tháng 12 | 500.000 |
+| Duy Tăng | Tài trợ | 1.000.000 |
+
+**Tổng ghi ngày 16/12: 1.500.000đ.**
+
+### 2.16. Ghi chi cầu ngày 16/12
+
+Đã kiểm tra chưa có khoản chi ngày 16/12, sau đó ghi vào `dashboard_expenses`:
+
+| Khoản chi | Số tiền |
+|---|---:|
+| 10 ống cầu TC | 3.150.000 |
+
+---
+
+## 3. BÁO CÁO THU–CHI THÁNG 12/2026 (đối soát Supabase hiện tại)
 
 | Khoản | Số tiền |
 |---|---:|
-| Quỹ thành viên | 1.990.000 |
-| Quỹ nuôi lợn | 420.000 |
-| Tổng thu | 2.410.000 |
-| Chi | 0 |
-| Cân đối tháng 12 | +2.410.000 |
-| Lũy kế đến hết 12/2026 | +1.700.000 |
+| Thu thành viên | 6.260.000 |
+| Thu nuôi lợn | 720.000 |
+| Tổng thu | 6.980.000 |
+| Chi | 3.150.000 |
+| Cân đối tháng 12 | +3.830.000 |
+| Lũy kế các kỳ có dữ liệu | +620.000 |
+
+| Kỳ | Thu thành viên | Thu nuôi lợn | Chi | Cân đối |
+|---|---:|---:|---:|---:|
+| 10/2026 | 0 | 40.000 | 0 | +40.000 |
+| 11/2026 | 5.240.000 | 1.210.000 | 9.700.000 | -3.250.000 |
+| 12/2026 | 6.260.000 | 720.000 | 3.150.000 | +3.830.000 |
+| **Lũy kế các kỳ có dữ liệu** |  |  |  | **+620.000** |
+
+Số đối soát tháng 12 đã bao gồm các khoản nhập bù ngày 07/12, **90.000đ ngày 10/12**, **80.000đ ngày 13/12**, **1.500.000đ thu ngày 16/12** và khoản chi **3.150.000đ ngày 16/12**. Bản báo cáo cũ ghi thu tháng 12 là 2.410.000đ và lũy kế +1.700.000đ; số liệu hiện tại được lấy từ `dashboard_monthly_totals`. Lũy kế tính thu trừ chi ở các kỳ có dữ liệu, không gồm số dư đầu kỳ ngoài các bảng này.
 
 **Danh sách thành viên đã đóng quỹ cố định tháng 12 (có viền cam trên dashboard):**
 Anh Kim, Duy Tăng, Madox, Minh Hoàng, Phạm Long, Quang Linh, Văn Đoàn, Duy Thanh.
 
 **Thành viên giao lưu tháng 12:**
-Thái Sơn, Việt Dũng, vãng lai (không tên 2 khoản).
+Thái Sơn, Việt Dũng, Thắng, Duy Quân, vãng lai (không tên).
 
 ---
 

@@ -37,6 +37,11 @@ input { min-width: 0; border: 1px solid var(--line); background: #121922; color:
 .bar-member-fund, .legend-member-fund { background: #38d39f; }
 .bar-pig, .legend-pig { background: #a978ff; }
 .bar-expense { background: var(--red); }
+.net-chart-row { padding-top: 3px; border-top: 1px solid var(--line); }
+.fund-chart-label .net-positive { color: var(--green); }
+.fund-chart-label .net-negative { color: var(--red); }
+.bar-surplus { background: var(--green); }
+.bar-deficit { background: var(--red); }
 .chart-breakdown { display: flex; flex-wrap: wrap; gap: 8px; color: var(--muted); font-size: 11px; }
 .chart-breakdown .fund-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 9px; background: #121922; color: var(--muted); font: inherit; font-size: 11px; }
 .chart-breakdown .fund-toggle[aria-pressed="false"] { border-style: dashed; }
